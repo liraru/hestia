@@ -31,11 +31,11 @@ jobs:
         run: npm ci
 
       - name: Build
-        run: npx ng build --configuration production --base-href /cadentia/
+        run: npx ng build --configuration production --base-href /hestia/
 
       - name: Preparar salida estática (index.html + 404.html)
         run: |
-          OUT=dist/cadentia/browser
+          OUT=dist/hestia/browser
           echo "Contenido de $OUT:"
           ls -la "$OUT"
 
@@ -54,7 +54,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist/cadentia/browser
+          path: dist/hestia/browser
 
   deploy:
     needs: build

@@ -24,7 +24,7 @@ import { UserDialogComponent } from './user-dialog.component';
       <mat-toolbar>
         <a routerLink="/" class="brand" aria-label="Inicio">
           <img src="icons/icon-72x72.png" alt="" />
-          <span>Cadentia</span>
+          <span>Hestia</span>
         </a>
 
         <span class="spacer"></span>

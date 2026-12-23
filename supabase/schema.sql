@@ -1,5 +1,5 @@
 -- ============================================================
--- Cadentia — esquema de base de datos (Supabase)
+-- Hestia — esquema de base de datos (Supabase)
 -- Ejecutar completo en: SQL Editor -> New query
 -- ============================================================
 

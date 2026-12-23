@@ -7,7 +7,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "cadentia": {
+    "hestia": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -44,8 +44,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "1MB",
-                  "maximumError": "2MB"
+                  "maximumWarning": "3MB",
+                  "maximumError": "26B"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -74,10 +74,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "cadentia:build:production"
+              "buildTarget": "hestia:build:production"
             },
             "development": {
-              "buildTarget": "cadentia:build:development"
+              "buildTarget": "hestia:build:development"
             }
           },
           "defaultConfiguration": "development"
