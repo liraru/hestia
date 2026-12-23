@@ -33,23 +33,8 @@ jobs:
       - name: Build
         run: npx ng build --configuration production --base-href /hestia/
 
-      - name: Preparar salida estática (index.html + 404.html)
-        run: |
-          OUT=dist/hestia/browser
-          echo "Contenido de $OUT:"
-          ls -la "$OUT"
-
-          if [ ! -f "$OUT/index.html" ]; then
-            if [ -f "$OUT/index.csr.html" ]; then
-              echo "No hay index.html; se usa index.csr.html"
-              cp "$OUT/index.csr.html" "$OUT/index.html"
-            else
-              echo "::error::El build no ha generado index.html ni index.csr.html en $OUT"
-              exit 1
-            fi
-          fi
-
-          cp "$OUT/index.html" "$OUT/404.html"
+      - name: Preparar 404.html
+        run: cp dist/hestia/browser/index.html dist/hestia/browser/404.html
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

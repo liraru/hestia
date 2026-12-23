@@ -1,4 +1,4 @@
-// Producción. El workflow de GitHub reescribe este fichero con los secretos.
+// Producción. La clave publicable puede estar en el repositorio: los datos los protege RLS.
 export const environment = {
   production: true,
   supabaseUrl: 'https://qfqxmwzxnxfofnuyupxm.supabase.co',

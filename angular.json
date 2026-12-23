@@ -1,10 +1,7 @@
 {
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
-  "cli": {
-    "packageManager": "npm",
-    "analytics": "fcace8a9-f879-4fe1-b5cb-31e84a6ccbb8"
-  },
+  "cli": { "packageManager": "npm", "analytics": "fcace8a9-f879-4fe1-b5cb-31e84a6ccbb8" },
   "newProjectRoot": "projects",
   "projects": {
     "hestia": {
@@ -19,39 +16,18 @@
           "options": {
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
-            "assets": [
-              {
-                "glob": "**/*",
-                "input": "public"
-              }
-            ],
+            "assets": [{ "glob": "**/*", "input": "public" }],
             "styles": [
               "node_modules/material-icons/iconfont/material-icons.css",
               "node_modules/@fontsource/dm-serif-display/index.css",
               "src/styles.scss"
-            ],
-            "server": "src/main.server.ts",
-            "outputMode": "server",
-            "security": {
-              "allowedHosts": []
-            },
-            "ssr": {
-              "entry": "src/server.ts"
-            }
+            ]
           },
           "configurations": {
             "production": {
               "budgets": [
-                {
-                  "type": "initial",
-                  "maximumWarning": "3MB",
-                  "maximumError": "26B"
-                },
-                {
-                  "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
-                }
+                { "type": "initial", "maximumWarning": "3MB", "maximumError": "4MB" },
+                { "type": "anyComponentStyle", "maximumWarning": "4kB", "maximumError": "8kB" }
               ],
               "outputHashing": "all",
               "serviceWorker": "ngsw-config.json"
@@ -73,18 +49,12 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "configurations": {
-            "production": {
-              "buildTarget": "hestia:build:production"
-            },
-            "development": {
-              "buildTarget": "hestia:build:development"
-            }
+            "production": { "buildTarget": "hestia:build:production" },
+            "development": { "buildTarget": "hestia:build:development" }
           },
           "defaultConfiguration": "development"
         },
-        "test": {
-          "builder": "@angular/build:unit-test"
-        }
+        "test": { "builder": "@angular/build:unit-test" }
       }
     }
   }
