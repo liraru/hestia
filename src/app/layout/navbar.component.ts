@@ -1,78 +1,110 @@
 import { Component, TemplateRef, inject, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { AuthService } from '../core/auth.service';
 import { InstallService } from '../core/install.service';
+import { SECTIONS } from '../core/navigation';
 import { UserDialogComponent } from './user-dialog.component';
 
 @Component({
   selector: 'app-navbar',
   imports: [
     RouterLink,
+    RouterLinkActive,
     MatToolbarModule,
     MatButtonModule,
+    MatDividerModule,
     MatIconModule,
     MatMenuModule,
     MatDialogModule,
   ],
+  styles: [
+    `
+      .brand img {
+        width: auto;
+        max-width: 140px;
+        height: 36px;
+        object-fit: contain;
+      }
+      .active {
+        color: var(--gold);
+      }
+    `,
+  ],
   template: `
-    <header class="topbar">
-      <mat-toolbar>
-        <a routerLink="/" class="brand" aria-label="Inicio">
-          <img src="icons/icon-72x72.png" alt="" />
-          <span>Hestia</span>
-        </a>
+    @if (auth.user()) {
+      <header class="topbar">
+        <mat-toolbar>
+          <a routerLink="/" class="brand" aria-label="Inicio">
+            <img src="logo.png" alt="" (error)="useFallback($event)" />
+            <span>Hestia</span>
+          </a>
 
-        <span class="spacer"></span>
+          <span class="spacer"></span>
 
-        @if (auth.user()) {
-          <!-- Escritorio: acciones en la barra -->
           <nav class="only-desktop nav-actions">
-            <button mat-button type="button" (click)="openUser()">
-              <mat-icon>account_circle</mat-icon>
-              Mi cuenta
-            </button>
-            @if (install.available()) {
-              <button mat-button type="button" (click)="onInstall()">
-                <mat-icon>download</mat-icon>
-                Instalar app
-              </button>
+            @for (s of sections; track s.path) {
+              <a mat-button [routerLink]="s.path" routerLinkActive="active">{{ s.label }}</a>
             }
-            <button mat-button type="button" (click)="auth.signOut()">
-              <mat-icon>logout</mat-icon>
-              Cerrar sesión
+            <button mat-icon-button type="button" [matMenuTriggerFor]="account" aria-label="Cuenta">
+              <mat-icon>account_circle</mat-icon>
             </button>
           </nav>
 
-          <!-- Móvil: hamburguesa con menú desplegable -->
           <div class="only-mobile">
-            <button mat-icon-button type="button" [matMenuTriggerFor]="menu" aria-label="Menú">
+            <button mat-icon-button type="button" [matMenuTriggerFor]="mobile" aria-label="Menú">
               <mat-icon>menu</mat-icon>
             </button>
-            <mat-menu #menu="matMenu" xPosition="before">
-              <button mat-menu-item type="button" (click)="openUser()">
-                <mat-icon>account_circle</mat-icon>
-                <span>Mi cuenta</span>
-              </button>
-              @if (install.available()) {
-                <button mat-menu-item type="button" (click)="onInstall()">
-                  <mat-icon>download</mat-icon>
-                  <span>Instalar app</span>
-                </button>
-              }
-              <button mat-menu-item type="button" (click)="auth.signOut()">
-                <mat-icon>logout</mat-icon>
-                <span>Cerrar sesión</span>
-              </button>
-            </mat-menu>
           </div>
+        </mat-toolbar>
+      </header>
+
+      <mat-menu #mobile="matMenu" xPosition="before">
+        @for (s of sections; track s.path) {
+          <a mat-menu-item [routerLink]="s.path" routerLinkActive="active">
+            <mat-icon>{{ s.icon }}</mat-icon>
+            <span>{{ s.label }}</span>
+          </a>
         }
-      </mat-toolbar>
-    </header>
+        <mat-divider />
+        <button mat-menu-item type="button" (click)="openUser()">
+          <mat-icon>account_circle</mat-icon>
+          <span>Mi cuenta</span>
+        </button>
+        @if (install.available()) {
+          <button mat-menu-item type="button" (click)="onInstall()">
+            <mat-icon>download</mat-icon>
+            <span>Instalar app</span>
+          </button>
+        }
+        <button mat-menu-item type="button" (click)="auth.signOut()">
+          <mat-icon>logout</mat-icon>
+          <span>Cerrar sesión</span>
+        </button>
+      </mat-menu>
+
+      <mat-menu #account="matMenu" xPosition="before">
+        <button mat-menu-item type="button" (click)="openUser()">
+          <mat-icon>account_circle</mat-icon>
+          <span>Mi cuenta</span>
+        </button>
+        @if (install.available()) {
+          <button mat-menu-item type="button" (click)="onInstall()">
+            <mat-icon>download</mat-icon>
+            <span>Instalar app</span>
+          </button>
+        }
+        <button mat-menu-item type="button" (click)="auth.signOut()">
+          <mat-icon>logout</mat-icon>
+          <span>Cerrar sesión</span>
+        </button>
+      </mat-menu>
+    }
 
     <ng-template #iosHelp>
       <h2 mat-dialog-title>Instalar en iPhone / iPad</h2>
@@ -92,8 +124,15 @@ import { UserDialogComponent } from './user-dialog.component';
 export class NavbarComponent {
   protected readonly auth = inject(AuthService);
   protected readonly install = inject(InstallService);
+  protected readonly sections = SECTIONS;
   private readonly dialog = inject(MatDialog);
   private readonly iosHelp = viewChild.required<TemplateRef<unknown>>('iosHelp');
+
+  protected useFallback(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    img.onerror = null;
+    img.src = 'icons/icon-192x192.png';
+  }
 
   protected async onInstall(): Promise<void> {
     if ((await this.install.prompt()) === 'ios') {
@@ -101,7 +140,6 @@ export class NavbarComponent {
     }
   }
 
-  /** Se llama desde un clic, así que siempre estamos en el navegador (no hay SSR aquí). */
   protected openUser(): void {
     const mobile = typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches;
     this.dialog.open(UserDialogComponent, {

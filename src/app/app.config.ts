@@ -3,6 +3,7 @@ import {
   LOCALE_ID,
   isDevMode,
   provideBrowserGlobalErrorListeners,
+  provideEnvironmentInitializer,
 } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
@@ -13,14 +14,15 @@ import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { routes } from './app.routes';
 import { EsPaginatorIntl } from './core/paginator-intl';
+import { redirectOnSessionChange } from './core/session-redirect';
 
 registerLocaleData(localeEs);
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    // Si el CLI generó aquí otros providers (detección de cambios, etc.), consérvalos.
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
+    provideEnvironmentInitializer(redirectOnSessionChange),
     { provide: LOCALE_ID, useValue: 'es' },
 
     // Angular Material: fechas en español (semana desde el lunes) y campos con borde
