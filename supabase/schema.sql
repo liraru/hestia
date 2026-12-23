@@ -37,8 +37,11 @@ create table public.categories (
 create unique index on public.categories (type_id, lower(name));
 
 create table public.units (
-  id   bigint generated always as identity primary key,
-  name text not null check (btrim(name) <> '')
+  id       bigint generated always as identity primary key,
+  name     text not null check (btrim(name) <> ''),
+  sections text[] not null default '{shopping,recipes}'
+    constraint units_sections_check
+    check (cardinality(sections) > 0 and sections <@ array['shopping', 'recipes']::text[])
 );
 create unique index on public.units (lower(name));
 

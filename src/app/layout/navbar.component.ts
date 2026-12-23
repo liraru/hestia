@@ -27,9 +27,8 @@ import { UserDialogComponent } from './user-dialog.component';
     `
       .brand img {
         width: auto;
-        max-width: 140px;
-        height: 36px;
-        object-fit: contain;
+        height: 44px;
+        border-radius: 0;
       }
       .active {
         color: var(--gold);
@@ -41,15 +40,17 @@ import { UserDialogComponent } from './user-dialog.component';
       <header class="topbar">
         <mat-toolbar>
           <a routerLink="/" class="brand" aria-label="Inicio">
-            <img src="logo.png" alt="" (error)="useFallback($event)" />
-            <span>Hestia</span>
+            <img src="icons/hestia-logo.svg" alt="Hestia" />
           </a>
 
           <span class="spacer"></span>
 
           <nav class="only-desktop nav-actions">
             @for (s of sections; track s.path) {
-              <a mat-button [routerLink]="s.path" routerLinkActive="active">{{ s.label }}</a>
+              <a mat-button [routerLink]="s.path" routerLinkActive="active">
+                <mat-icon>{{ s.icon }}</mat-icon>
+                {{ s.label }}
+              </a>
             }
             <button mat-icon-button type="button" [matMenuTriggerFor]="account" aria-label="Cuenta">
               <mat-icon>account_circle</mat-icon>
@@ -127,12 +128,6 @@ export class NavbarComponent {
   protected readonly sections = SECTIONS;
   private readonly dialog = inject(MatDialog);
   private readonly iosHelp = viewChild.required<TemplateRef<unknown>>('iosHelp');
-
-  protected useFallback(event: Event): void {
-    const img = event.target as HTMLImageElement;
-    img.onerror = null;
-    img.src = 'icons/icon-192x192.png';
-  }
 
   protected async onInstall(): Promise<void> {
     if ((await this.install.prompt()) === 'ios') {

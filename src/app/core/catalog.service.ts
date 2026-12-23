@@ -13,6 +13,16 @@ export interface Usage {
   label: string;
 }
 
+export type SectionKey = 'shopping' | 'recipes';
+
+/** Unidades de una sección. `keepId` conserva la ya elegida aunque haya cambiado de sección. */
+export function unitsFor(units: Row[], section: SectionKey, keepId?: number | null): Row[] {
+  return units.filter((u) => {
+    const sections = u['sections'] as SectionKey[] | undefined;
+    return !sections || sections.includes(section) || u.id === keepId;
+  });
+}
+
 /** Datos de los maestros (tipos, categorías, unidades y dificultades). */
 @Injectable({ providedIn: 'root' })
 export class CatalogService {

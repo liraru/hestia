@@ -46,8 +46,11 @@ export interface MasterDialogData {
         @for (field of data.master.fields; track field.key) {
           <mat-form-field>
             <mat-label>{{ field.label }}</mat-label>
-            @if (field.type === 'select') {
-              <mat-select [formControlName]="field.key">
+            @if (field.type === 'select' || field.type === 'multiselect') {
+              <mat-select
+                [formControlName]="field.key"
+                [multiple]="field.type === 'multiselect'"
+              >
                 @for (option of field.options; track option.value) {
                   <mat-option [value]="option.value">{{ option.label }}</mat-option>
                 }
@@ -79,9 +82,17 @@ export class MasterDialogComponent {
   protected readonly form = new FormGroup(
     Object.fromEntries(
       this.data.master.fields.map((field) => {
-        const initial = this.data.row?.[field.key] ?? (field.type === 'number' ? 0 : null);
+        const empty =
+          field.type === 'number'
+            ? 0
+            : field.type === 'multiselect'
+              ? (field.options ?? []).map((o) => o.value)
+              : null;
         const control = new FormControl<unknown>(
-          { value: initial, disabled: !!this.data.row && !!field.fixed },
+          {
+            value: this.data.row?.[field.key] ?? empty,
+            disabled: !!this.data.row && !!field.fixed,
+          },
           Validators.required,
         );
         return [field.key, control];

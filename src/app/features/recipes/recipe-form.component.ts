@@ -1,13 +1,19 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Row, unitsFor } from '../../core/catalog.service';
 import { NotifyService } from '../../core/notify.service';
+import { fmtNum } from '../../core/number-format';
+import { dialogSize } from '../../shared/dialog-size';
 import { MarkdownEditorComponent } from '../../shared/markdown-editor.component';
+import { ImportedRecipe } from './recipe-import';
+import { RecipeImportDialogComponent } from './recipe-import-dialog.component';
 import { Ingredient, RecipeLookups, RecipesService } from './recipes.service';
 
 @Component({
@@ -32,16 +38,60 @@ import { Ingredient, RecipeLookups, RecipesService } from './recipes.service';
       .full {
         grid-column: 1 / -1;
       }
-      .ingredient {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 0.5rem;
+      .dash-head {
         margin-bottom: 1rem;
       }
-      .ingredient .name {
+      .draft {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+        margin-bottom: 0.5rem; /* misma separación que entre campos */
+      }
+      .name {
         grid-column: 1 / -1;
-        grid-row: 1;
+      }
+      /* Escritorio: ingrediente 1/2, cantidad 1/4 y medida 1/4 */
+      @media (min-width: 641px) {
+        .draft {
+          grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+        }
+        .name {
+          grid-column: auto;
+        }
+      }
+      .list {
+        list-style: none;
+        margin: 1rem 0 0;
+        padding: 0 0.5rem;
+        background: var(--surface);
+        border-radius: 14px;
+      }
+      .list li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 4rem 4rem 88px;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 48px;
+        padding-left: 0.25rem;
+        overflow-wrap: anywhere;
+      }
+      .list li + li {
+        border-top: 1px solid var(--mat-sys-outline-variant);
+      }
+      .list .head {
+        min-height: 36px;
+        font-size: 0.8rem;
+        color: var(--text-2);
+      }
+      .list li.editing {
+        color: var(--gold);
+      }
+      .item-actions {
+        display: flex;
+      }
+      .warnings {
+        margin: 0 0 1rem;
+        padding-left: 2rem;
       }
       .actions {
         display: flex;
@@ -51,7 +101,23 @@ import { Ingredient, RecipeLookups, RecipesService } from './recipes.service';
     `,
   ],
   template: `
-    <h1>{{ id ? 'Editar receta' : 'Nueva receta' }}</h1>
+    <div class="dash-head">
+      <h1>{{ id ? 'Editar receta' : 'Nueva receta' }}</h1>
+      @if (!id) {
+        <button mat-stroked-button type="button" [disabled]="!loaded()" (click)="openImport()">
+          <mat-icon>file_upload</mat-icon>
+          Importar
+        </button>
+      }
+    </div>
+
+    @if (warnings().length) {
+      <ul class="card warnings" role="status">
+        @for (w of warnings(); track $index) {
+          <li>{{ w }}</li>
+        }
+      </ul>
+    }
 
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
       <mat-form-field class="full">
@@ -97,42 +163,80 @@ import { Ingredient, RecipeLookups, RecipesService } from './recipes.service';
         </mat-form-field>
       }
 
-      <div class="full" formArrayName="ingredients">
+      <div class="full">
         <h2>Ingredientes</h2>
-        @for (row of ingredients.controls; track row; let i = $index) {
-          <div class="ingredient" [formGroupName]="i">
-            <mat-form-field class="name">
-              <mat-label>Ingrediente</mat-label>
-              <input matInput formControlName="name" maxlength="80" />
-              <mat-error>Campo obligatorio.</mat-error>
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>Cantidad</mat-label>
-              <input matInput type="number" inputmode="decimal" formControlName="quantity" />
-              <mat-error>Mayor que 0.</mat-error>
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>Unidad</mat-label>
-              <mat-select formControlName="unit_id">
-                <mat-option [value]="null">—</mat-option>
-                @for (u of lookups()?.units; track u.id) {
-                  <mat-option [value]="u.id">{{ u['name'] }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            <button
-              mat-icon-button
-              type="button"
-              aria-label="Quitar ingrediente"
-              (click)="ingredients.removeAt(i)"
-            >
-              <mat-icon>close</mat-icon>
-            </button>
-          </div>
-        }
-        <button mat-stroked-button type="button" (click)="addIngredient()">
-          <mat-icon>add</mat-icon>Ingrediente
+        <div class="draft" [formGroup]="draft">
+          <mat-form-field class="name">
+            <mat-label>Ingrediente</mat-label>
+            <input
+              matInput
+              formControlName="name"
+              maxlength="80"
+              (keydown.enter)="onEnter($event)"
+            />
+            <mat-error>Campo obligatorio.</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Cantidad</mat-label>
+            <input
+              matInput
+              type="number"
+              inputmode="decimal"
+              formControlName="quantity"
+              (keydown.enter)="onEnter($event)"
+            />
+            <mat-error>Mayor que 0.</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Medida</mat-label>
+            <mat-select formControlName="unit_id">
+              <mat-option [value]="null">—</mat-option>
+              @for (u of units(); track u.id) {
+                <mat-option [value]="u.id">{{ u['name'] }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <button mat-stroked-button type="button" (click)="commit()">
+          <mat-icon>{{ editing() === null ? 'add' : 'check' }}</mat-icon>
+          {{ editing() === null ? 'Añadir ingrediente' : 'Guardar cambios' }}
         </button>
+        @if (editing() !== null) {
+          <button mat-button type="button" (click)="resetDraft()">Cancelar edición</button>
+        }
+
+        @if (ingredients().length) {
+          <ul class="list">
+            <li class="head" aria-hidden="true">
+              <span>Nombre</span><span>Cantidad</span><span>Medida</span><span></span>
+            </li>
+            @for (i of ingredients(); track $index) {
+              <li [class.editing]="editing() === $index">
+                <span>{{ i.name }}</span>
+                <span>{{ quantity(i) }}</span>
+                <span>{{ unitName(i) }}</span>
+                <span class="item-actions">
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [attr.aria-label]="'Editar ' + i.name"
+                    (click)="editIngredient($index)"
+                  >
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [attr.aria-label]="'Eliminar ' + i.name"
+                    (click)="removeIngredient($index)"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </span>
+              </li>
+            }
+          </ul>
+        }
       </div>
 
       <app-markdown-editor class="full" label="Elaboración" [control]="form.controls.steps" />
@@ -150,13 +254,17 @@ export class RecipeFormComponent {
   private readonly service = inject(RecipesService);
   private readonly router = inject(Router);
   private readonly notify = inject(NotifyService);
-  protected readonly id =
-    Number(inject(ActivatedRoute).snapshot.paramMap.get('id')) || null;
+  private readonly dialog = inject(MatDialog);
+  protected readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id')) || null;
 
   protected readonly lookups = signal<RecipeLookups | null>(null);
   protected readonly loaded = signal(false);
   protected readonly saving = signal(false);
-  private categoryIds: number[] = [];
+  protected readonly ingredients = signal<Ingredient[]>([]);
+  /** Posición del ingrediente que se está editando; null si es uno nuevo. */
+  protected readonly editing = signal<number | null>(null);
+  protected readonly warnings = signal<string[]>([]);
+  private readonly categoryIds = signal<number[]>([]);
 
   protected readonly form = this.fb.group({
     title: this.fb.nonNullable.control('', [Validators.required, Validators.pattern(/.*\S.*/)]),
@@ -166,31 +274,103 @@ export class RecipeFormComponent {
     minutes: this.fb.control<number | null>(null, [Validators.min(1), Validators.pattern(/^\d+$/)]),
     steps: this.fb.nonNullable.control(''),
     notes: this.fb.nonNullable.control(''),
-    ingredients: this.fb.array<ReturnType<RecipeFormComponent['ingredientGroup']>>([]),
   });
 
-  protected get ingredients(): FormArray<ReturnType<RecipeFormComponent['ingredientGroup']>> {
-    return this.form.controls.ingredients;
-  }
+  protected readonly draft = this.fb.group({
+    name: this.fb.nonNullable.control('', [Validators.required, Validators.pattern(/.*\S.*/)]),
+    quantity: this.fb.control<number | null>(null, Validators.min(0.01)),
+    unit_id: this.fb.control<number | null>(null),
+  });
 
   constructor() {
     void this.load();
   }
 
-  protected addIngredient(value?: Ingredient): void {
-    this.ingredients.push(this.ingredientGroup(value));
+  protected units(): Row[] {
+    return unitsFor(this.lookups()?.units ?? [], 'recipes', this.draft.controls.unit_id.value);
+  }
+
+  protected unitName(i: Ingredient): unknown {
+    return this.lookups()?.units.find((u) => u.id === i.unit_id)?.['name'] ?? '—';
+  }
+
+  protected quantity(i: Ingredient): string {
+    return i.quantity === null ? '—' : fmtNum(i.quantity, 0, 2);
+  }
+
+  protected onEnter(event: Event): void {
+    event.preventDefault(); // que Intro no guarde la receta entera
+    this.commit();
+  }
+
+  /** Pasa el ingrediente del formulario a la lista. */
+  protected commit(): boolean {
+    if (this.draft.invalid) {
+      this.draft.markAllAsTouched();
+      return false;
+    }
+    const v = this.draft.getRawValue();
+    const item: Ingredient = { ...v, name: v.name.trim() };
+    const index = this.editing();
+    this.ingredients.update((all) =>
+      index === null ? [...all, item] : all.map((old, i) => (i === index ? item : old)),
+    );
+    this.resetDraft();
+    return true;
+  }
+
+  protected editIngredient(index: number): void {
+    this.editing.set(index);
+    this.draft.reset(this.ingredients()[index]);
+  }
+
+  protected removeIngredient(index: number): void {
+    this.ingredients.update((all) => all.filter((_, i) => i !== index));
+    const editing = this.editing();
+    if (editing === index) this.resetDraft();
+    else if (editing !== null && editing > index) this.editing.set(editing - 1);
+  }
+
+  protected resetDraft(): void {
+    this.editing.set(null);
+    this.draft.reset();
   }
 
   protected selectedIn(categories: { id: number }[]): number[] {
-    return categories.map((c) => c.id).filter((id) => this.categoryIds.includes(id));
+    return categories.map((c) => c.id).filter((id) => this.categoryIds().includes(id));
   }
 
   protected choose(categories: { id: number }[], chosen: number[]): void {
     const inGroup = new Set(categories.map((c) => c.id));
-    this.categoryIds = [...this.categoryIds.filter((id) => !inGroup.has(id)), ...chosen];
+    this.categoryIds.update((all) => [...all.filter((id) => !inGroup.has(id)), ...chosen]);
+  }
+
+  protected openImport(): void {
+    this.dialog
+      .open<RecipeImportDialogComponent, RecipeLookups, ImportedRecipe>(
+        RecipeImportDialogComponent,
+        { ...dialogSize(), data: this.lookups()! },
+      )
+      .afterClosed()
+      .subscribe((recipe) => {
+        if (!recipe) return;
+        const { ingredients, categoryIds, warnings, ...fields } = recipe;
+        this.form.patchValue(fields);
+        this.categoryIds.set(categoryIds);
+        this.ingredients.set(ingredients);
+        this.warnings.set(warnings);
+        this.resetDraft();
+        this.notify.success('Receta importada. Revísala y guarda.');
+      });
   }
 
   protected async save(): Promise<void> {
+    // Un ingrediente escrito pero sin añadir no se pierde
+    const d = this.draft.getRawValue();
+    if ((d.name || d.quantity !== null || d.unit_id !== null) && !this.commit()) {
+      this.notify.error('Revisa el ingrediente sin añadir');
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.notify.error('Revisa los campos marcados');
@@ -204,8 +384,8 @@ export class RecipeFormComponent {
         id: this.id,
         title: v.title.trim(),
         image_url: v.image_url || null,
-        ingredients: v.ingredients as Ingredient[],
-        categoryIds: this.categoryIds,
+        ingredients: this.ingredients(),
+        categoryIds: this.categoryIds(),
       });
       await this.router.navigate(['/recetas', id]);
     } catch {
@@ -215,27 +395,16 @@ export class RecipeFormComponent {
     }
   }
 
-  private ingredientGroup(value?: Ingredient) {
-    return this.fb.group({
-      name: this.fb.nonNullable.control(value?.name ?? '', [
-        Validators.required,
-        Validators.pattern(/.*\S.*/),
-      ]),
-      quantity: this.fb.control<number | null>(value?.quantity ?? null, Validators.min(0.01)),
-      unit_id: this.fb.control<number | null>(value?.unit_id ?? null),
-    });
-  }
-
   private async load(): Promise<void> {
     try {
       this.lookups.set(await this.service.lookups());
       if (this.id) {
         const { ingredients, categoryIds, ...recipe } = await this.service.get(this.id);
-        this.categoryIds = categoryIds;
+        this.categoryIds.set(categoryIds);
+        this.ingredients.set(
+          ingredients.map(({ name, quantity, unit_id }) => ({ name, quantity, unit_id })),
+        );
         this.form.patchValue(recipe);
-        for (const i of ingredients) this.addIngredient(i);
-      } else {
-        this.addIngredient();
       }
       this.loaded.set(true);
     } catch {

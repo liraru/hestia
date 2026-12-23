@@ -5,7 +5,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { Row } from '../../core/catalog.service';
+import { Row, unitsFor } from '../../core/catalog.service';
 import { NotifyService } from '../../core/notify.service';
 import { CategoryGroup, ShoppingItem, ShoppingService } from './shopping.service';
 
@@ -62,7 +62,7 @@ export interface ShoppingDialogData {
           <mat-label>Unidad</mat-label>
           <mat-select formControlName="unit_id">
             <mat-option [value]="null">Sin unidad</mat-option>
-            @for (unit of data.units; track unit.id) {
+            @for (unit of units; track unit.id) {
               <mat-option [value]="unit.id">{{ unit['name'] }}</mat-option>
             }
           </mat-select>
@@ -99,6 +99,7 @@ export class ShoppingItemDialogComponent {
   private readonly shopping = inject(ShoppingService);
   private readonly notify = inject(NotifyService);
 
+  protected readonly units = unitsFor(this.data.units, 'shopping', this.data.item.unit_id);
   protected readonly saving = signal(false);
   private categoryIds = [...this.data.item.categoryIds];
 

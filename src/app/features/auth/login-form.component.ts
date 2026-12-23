@@ -22,10 +22,10 @@ import { AuthService } from '../../core/auth.service';
   styles: [
     `
       .login-logo img {
-        width: auto;
-        max-width: 100%;
-        height: 96px;
-        object-fit: contain;
+        width: 100%;
+        max-width: 300px;
+        height: auto;
+        border-radius: 0;
       }
     `,
   ],
@@ -33,7 +33,7 @@ import { AuthService } from '../../core/auth.service';
     <div class="login-wrap">
       <mat-card class="login-card">
         <div class="login-logo">
-          <img src="logo.png" alt="Hestia" (error)="useFallback($event)" />
+          <img src="icons/hestia-logo.svg" alt="Hestia" />
         </div>
 
         <form class="login-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -100,12 +100,6 @@ export class LoginFormComponent {
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
   });
-
-  protected useFallback(event: Event): void {
-    const img = event.target as HTMLImageElement;
-    img.onerror = null;
-    img.src = 'icons/icon-192x192.png';
-  }
 
   protected async submit(): Promise<void> {
     if (this.form.invalid) return;

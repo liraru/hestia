@@ -10,6 +10,16 @@ import { dialogSize } from '../../shared/dialog-size';
 import { ShoppingDialogData, ShoppingItemDialogComponent } from './shopping-item-dialog.component';
 import { CategoryGroup, ShoppingItem, ShoppingService } from './shopping.service';
 
+const DEFAULT_CATEGORY = 'super';
+
+/** Sin tildes ni mayúsculas, para comparar nombres. */
+const plain = (value: unknown) =>
+  String(value)
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .trim()
+    .toLowerCase();
+
 @Component({
   selector: 'app-shopping-page',
   imports: [MatButtonModule, MatCheckboxModule, MatIconModule],
@@ -22,21 +32,6 @@ import { CategoryGroup, ShoppingItem, ShoppingService } from './shopping.service
         <button mat-button type="button" (click)="selecting.set(true)">Seleccionar</button>
       }
     </div>
-
-    <form class="quick" (submit)="add($event, input)">
-      <input
-        #input
-        type="text"
-        placeholder="Añadir artículo"
-        aria-label="Nuevo artículo"
-        maxlength="80"
-        enterkeyhint="send"
-        autocomplete="off"
-      />
-      <button mat-fab type="submit" aria-label="Añadir" (pointerdown)="$event.preventDefault()">
-        <mat-icon>add</mat-icon>
-      </button>
-    </form>
 
     <div class="chips" role="group" aria-label="Filtrar">
       <button type="button" [attr.aria-pressed]="filter() === null" (click)="setFilter(null)">
@@ -51,68 +46,132 @@ import { CategoryGroup, ShoppingItem, ShoppingService } from './shopping.service
       }
     </div>
 
-    <ul>
-      @for (item of visible(); track item.id) {
-        <li
-          [id]="'item-' + item.id"
-          [class.bought]="item.bought"
-          [class.selected]="selected().has(item.id)"
-          [class.highlight]="highlight() === item.id"
-          [class.selecting]="selecting()"
-        >
-          <mat-checkbox
-            [checked]="selected().has(item.id)"
-            [aria-label]="'Seleccionar ' + item.name"
-            (change)="toggleSelected(item.id)"
-          />
-          <button
-            type="button"
-            class="main"
-            [attr.aria-pressed]="selecting() ? selected().has(item.id) : item.bought"
-            (click)="onClick($event, item)"
-            (pointerdown)="pressStart($event, item.id)"
-            (pointermove)="pressMove($event)"
-            (pointerup)="pressEnd()"
-            (pointercancel)="pressEnd()"
-            (pointerleave)="pressEnd()"
-            (contextmenu)="$event.preventDefault()"
-          >
-            <span>{{ item.name }} <small>{{ amount(item) }}</small></span>
-            <small>{{ detail(item) }}</small>
-          </button>
-          @if (!selecting()) {
-            <button mat-icon-button type="button" aria-label="Editar" (click)="edit(item)">
-              <mat-icon>edit</mat-icon>
+    @for (block of blocks(); track block.key) {
+      <section class="block" [class.done]="block.key === 'bought'">
+        @if (block.key === 'bought') {
+          <h2>
+            <button
+              type="button"
+              class="toggle"
+              [attr.aria-expanded]="showBought()"
+              (click)="showBought.set(!showBought())"
+            >
+              <span>Comprado ({{ block.items.length }})</span>
+              <mat-icon>{{ showBought() ? 'expand_less' : 'expand_more' }}</mat-icon>
             </button>
-            <button mat-icon-button type="button" aria-label="Borrar" (click)="remove([item.id])">
-              <mat-icon>delete</mat-icon>
+          </h2>
+        } @else {
+          <h2>Pendiente de comprar ({{ block.items.length }})</h2>
+        }
+
+        @if (block.key === 'pending' || showBought()) {
+          <ul>
+            @for (item of block.items; track item.id) {
+              <li
+                [id]="'item-' + item.id"
+                [class.selecting]="selecting()"
+                [class.selected]="selected().has(item.id)"
+                [class.highlight]="highlight() === item.id"
+              >
+                @if (selecting()) {
+                  <mat-icon class="mark" aria-hidden="true">
+                    {{ selected().has(item.id) ? 'check_circle' : 'radio_button_unchecked' }}
+                  </mat-icon>
+                } @else {
+                  <mat-checkbox
+                    [checked]="item.bought"
+                    [aria-label]="'Comprado: ' + item.name"
+                    (change)="toggleBought(item)"
+                  />
+                }
+                <button
+                  type="button"
+                  class="main"
+                  [attr.aria-pressed]="selecting() ? selected().has(item.id) : null"
+                  (click)="onClick($event, item)"
+                  (pointerdown)="pressStart($event, item.id)"
+                  (pointermove)="pressMove($event)"
+                  (pointerup)="pressEnd()"
+                  (pointercancel)="pressEnd()"
+                  (pointerleave)="pressEnd()"
+                  (contextmenu)="onContextMenu($event, item.id)"
+                >
+                  <span>{{ item.name }} <small>{{ amount(item) }}</small></span>
+                  <small>{{ detail(item) }}</small>
+                </button>
+                @if (!selecting()) {
+                  <button mat-icon-button type="button" aria-label="Editar" (click)="edit(item)">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    aria-label="Borrar"
+                    (click)="remove([item.id])"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                }
+              </li>
+            } @empty {
+              <li class="empty">Nada pendiente.</li>
+            }
+          </ul>
+          @if (block.key === 'bought' && !selecting()) {
+            <button mat-stroked-button type="button" (click)="remove(boughtIds())">
+              <mat-icon>delete_sweep</mat-icon>
+              Vaciar comprados
             </button>
           }
-        </li>
-      } @empty {
-        <li class="empty">No hay nada en la lista.</li>
-      }
-    </ul>
-
-    @if (selecting()) {
-      <div class="bar" role="toolbar" aria-label="Selección">
-        <strong>{{ selected().size }}</strong>
-        <button mat-button type="button" (click)="selectAll()">Todo</button>
-        <button mat-button type="button" (click)="cancelSelection()">Cancelar</button>
-        <button
-          mat-flat-button
-          type="button"
-          [disabled]="!selected().size"
-          (click)="remove([...selected()])"
-        >
-          Borrar
-        </button>
-      </div>
-    } @else if (boughtIds().length) {
-      <button mat-stroked-button type="button" (click)="remove(boughtIds())">
-        Vaciar comprados ({{ boughtIds().length }})
-      </button>
+        }
+      </section>
     }
+
+    <div class="dock">
+      @if (selecting()) {
+        <div class="row" role="toolbar" aria-label="Selección">
+          <strong>{{ selected().size }} seleccionados</strong>
+          <span class="spacer"></span>
+          <button mat-button type="button" (click)="selectAll()">Todo</button>
+          <button mat-button type="button" (click)="cancelSelection()">Cancelar</button>
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="!selected().size"
+            (click)="remove([...selected()])"
+          >
+            Borrar
+          </button>
+        </div>
+      } @else {
+        <form class="row" (submit)="add($event, input)">
+          <input
+            #input
+            type="text"
+            placeholder="Añadir artículo"
+            aria-label="Nuevo artículo"
+            maxlength="80"
+            enterkeyhint="send"
+            autocomplete="off"
+          />
+          <select aria-label="Categoría" (change)="chooseCategory($event)">
+            <option value="" [selected]="newCategory() === null">Sin categoría</option>
+            @for (group of groups(); track group.type.id) {
+              <optgroup [label]="$any(group.type['name'])">
+                @for (c of group.categories; track c.id) {
+                  <option [value]="c.id" [selected]="newCategory() === c.id">
+                    {{ c['name'] }}
+                  </option>
+                }
+              </optgroup>
+            }
+          </select>
+          <button mat-icon-button type="submit" aria-label="Añadir" (pointerdown)="$event.preventDefault()">
+            <mat-icon>add</mat-icon>
+          </button>
+        </form>
+      }
+    </div>
   `,
 })
 export class ShoppingPageComponent {
@@ -125,15 +184,25 @@ export class ShoppingPageComponent {
   private readonly units = signal<Row[]>([]);
   protected readonly groups = signal<CategoryGroup[]>([]);
   protected readonly filter = signal<number | null>(null);
+  protected readonly newCategory = signal<number | null>(null);
+  protected readonly showBought = signal(false);
   protected readonly selecting = signal(false);
   protected readonly selected = signal<ReadonlySet<number>>(new Set());
   protected readonly highlight = signal<number | null>(null);
 
-  protected readonly visible = computed(() => {
+  private readonly visible = computed(() => {
     const filter = this.filter();
     return this.items()
       .filter((i) => filter === null || i.categoryIds.includes(filter))
-      .sort((a, b) => Number(a.bought) - Number(b.bought) || b.id - a.id);
+      .sort((a, b) => b.id - a.id);
+  });
+  protected readonly blocks = computed(() => {
+    const pending = this.visible().filter((i) => !i.bought);
+    const bought = this.visible().filter((i) => i.bought);
+    return [
+      { key: 'pending', items: pending },
+      ...(bought.length ? [{ key: 'bought', items: bought }] : []),
+    ];
   });
   protected readonly boughtIds = computed(() =>
     this.visible()
@@ -160,15 +229,15 @@ export class ShoppingPageComponent {
   protected async add(event: Event, input: HTMLInputElement): Promise<void> {
     event.preventDefault();
     const name = input.value.trim();
-    if (!name) return;
+    if (!name || this.selecting()) return;
     const pending = this.items().find(
       (i) => !i.bought && i.name.toLowerCase() === name.toLowerCase(),
     );
-    const filter = this.filter();
+    const category = this.newCategory();
     input.value = '';
     input.focus();
     try {
-      const id = await this.shopping.add(name, filter === null ? [] : [filter]);
+      const id = await this.shopping.add(name, category === null ? [] : [category]);
       await this.load();
       if (pending) this.flash(id);
     } catch {
@@ -177,8 +246,15 @@ export class ShoppingPageComponent {
     }
   }
 
+  protected chooseCategory(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.newCategory.set(value ? Number(value) : null);
+  }
+
   protected setFilter(id: number | null): void {
     this.filter.set(id);
+    // Así lo que se añade queda visible con el filtro activo
+    this.newCategory.set(id ?? this.defaultCategory());
     this.cancelSelection();
   }
 
@@ -209,6 +285,12 @@ export class ShoppingPageComponent {
     }
   }
 
+  /** En macOS, Ctrl + clic no lanza `click`, sino el menú contextual. */
+  protected onContextMenu(event: MouseEvent, id: number): void {
+    event.preventDefault();
+    if (event.ctrlKey) this.toggleSelected(id);
+  }
+
   protected pressStart(event: PointerEvent, id: number): void {
     this.pressEnd();
     this.longPressed = false;
@@ -229,7 +311,7 @@ export class ShoppingPageComponent {
     clearTimeout(this.timer);
   }
 
-  protected toggleSelected(id: number): void {
+  private toggleSelected(id: number): void {
     const next = new Set(this.selected());
     if (!next.delete(id)) next.add(id);
     this.anchor = id;
@@ -238,7 +320,7 @@ export class ShoppingPageComponent {
   }
 
   protected selectAll(): void {
-    this.selected.set(new Set(this.visible().map((i) => i.id)));
+    this.selected.set(new Set(this.shownIds()));
   }
 
   protected cancelSelection(): void {
@@ -277,15 +359,8 @@ export class ShoppingPageComponent {
     }
   }
 
-  private selectRange(id: number): void {
-    const ids = this.visible().map((i) => i.id);
-    const [from, to] = [ids.indexOf(this.anchor!), ids.indexOf(id)].sort((a, b) => a - b);
-    if (from < 0) return;
-    this.selected.set(new Set([...this.selected(), ...ids.slice(from, to + 1)]));
-    this.selecting.set(true);
-  }
-
-  private async toggleBought(item: ShoppingItem): Promise<void> {
+  protected async toggleBought(item: ShoppingItem): Promise<void> {
+    if (this.selecting()) return;
     const bought = !item.bought;
     this.items.update((all) => all.map((i) => (i.id === item.id ? { ...i, bought } : i)));
     try {
@@ -294,6 +369,26 @@ export class ShoppingPageComponent {
       this.notify.error('No se pudo actualizar');
       await this.load();
     }
+  }
+
+  /** Artículos a la vista, en el orden en que aparecen. */
+  private shownIds(): number[] {
+    return this.blocks()
+      .filter((b) => b.key === 'pending' || this.showBought())
+      .flatMap((b) => b.items.map((i) => i.id));
+  }
+
+  private selectRange(id: number): void {
+    const ids = this.shownIds();
+    const [from, to] = [ids.indexOf(this.anchor!), ids.indexOf(id)].sort((a, b) => a - b);
+    if (from < 0) return;
+    this.selected.set(new Set([...this.selected(), ...ids.slice(from, to + 1)]));
+    this.selecting.set(true);
+  }
+
+  private defaultCategory(): number | null {
+    const categories = this.groups().flatMap((g) => g.categories);
+    return categories.find((c) => plain(c['name']) === DEFAULT_CATEGORY)?.id ?? null;
   }
 
   private flash(id: number): void {
@@ -320,6 +415,7 @@ export class ShoppingPageComponent {
       const { groups, units } = await this.shopping.lookups();
       this.groups.set(groups);
       this.units.set(units);
+      this.newCategory.set(this.filter() ?? this.defaultCategory());
     } catch {
       this.notify.error('No se pudieron cargar las categorías');
     }

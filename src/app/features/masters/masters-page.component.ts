@@ -137,9 +137,12 @@ export class MastersPageComponent {
 
   protected display(row: Row, field: Field): unknown {
     const value = row[field.key];
-    if (field.type !== 'select') return value;
     const options = field.options ?? this.types;
-    return options.find((o) => o.value === value)?.label ?? '';
+    const label = (v: unknown) => options.find((o) => o.value === v)?.label ?? '';
+    if (field.type === 'multiselect') {
+      return Array.isArray(value) ? value.map(label).join(', ') : '';
+    }
+    return field.type === 'select' ? label(value) : value;
   }
 
   protected open(row: Row | null): void {

@@ -8,7 +8,7 @@ export interface Option {
 export interface Field {
   key: string;
   label: string;
-  type: 'text' | 'number' | 'select';
+  type: 'text' | 'number' | 'select' | 'multiselect';
   options?: Option[];
   /** No se puede cambiar una vez creado el elemento. */
   fixed?: boolean;
@@ -54,7 +54,10 @@ export const MASTERS: Master[] = [
     table: 'units',
     label: 'Unidades',
     orderBy: ['name'],
-    fields: [NAME],
+    fields: [
+      NAME,
+      { key: 'sections', label: 'Se usa en', type: 'multiselect', options: SECTION_OPTIONS },
+    ],
     usages: [
       { table: 'shopping_items', column: 'unit_id', label: 'artículos' },
       { table: 'recipe_ingredients', column: 'unit_id', label: 'ingredientes' },

@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { CatalogService } from '../../core/catalog.service';
 import { NotifyService } from '../../core/notify.service';
@@ -11,7 +12,7 @@ import { ShoppingItem, ShoppingService } from '../shopping/shopping.service';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, MatButtonModule],
+  imports: [RouterLink, MatButtonModule, MatIconModule],
   styles: [
     `
       .grid {
@@ -29,7 +30,9 @@ import { ShoppingItem, ShoppingService } from '../shopping/shopping.service';
         font-size: 1.1rem;
       }
       h2 a {
-        display: block;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
         color: var(--gold);
         text-decoration: none;
       }
@@ -52,6 +55,7 @@ import { ShoppingItem, ShoppingService } from '../shopping/shopping.service';
       .thumbs a {
         color: var(--text);
         font-size: 0.85rem;
+        text-decoration: none;
         overflow-wrap: anywhere;
       }
       img {
@@ -66,7 +70,7 @@ import { ShoppingItem, ShoppingService } from '../shopping/shopping.service';
     <h1>Hola, {{ auth.profile()?.name }}</h1>
     <div class="grid">
       <section class="card">
-        <h2><a routerLink="/peso">Peso</a></h2>
+        <h2><a routerLink="/peso"><mat-icon>monitor_weight</mat-icon>Peso</a></h2>
         @if (weight(); as w) {
           <p class="big">{{ w.current }} kg</p>
           @if (w.diff !== null) {
@@ -84,17 +88,25 @@ import { ShoppingItem, ShoppingService } from '../shopping/shopping.service';
       </section>
 
       <section class="card">
-        <h2><a routerLink="/compra">Compra · {{ pending().length }} pendientes</a></h2>
+        <h2>
+          <a routerLink="/compra">
+            <mat-icon>shopping_cart</mat-icon>Compra · {{ pending().length }} pendientes
+          </a>
+        </h2>
         @for (item of pending().slice(0, 5); track item.id) {
           <p>{{ item.name }}</p>
         } @empty {
           <p>Nada pendiente.</p>
         }
-        <a mat-stroked-button routerLink="/compra">+ Añadir</a>
+        <a mat-stroked-button routerLink="/compra"><mat-icon>add</mat-icon>Añadir</a>
       </section>
 
       <section class="card">
-        <h2><a routerLink="/recetas">Recetas · {{ recipes().length }}</a></h2>
+        <h2>
+          <a routerLink="/recetas">
+            <mat-icon>menu_book</mat-icon>Recetas · {{ recipes().length }}
+          </a>
+        </h2>
         <div class="thumbs">
           @for (r of recipes().slice(0, 3); track r.id) {
             <a [routerLink]="['/recetas', r.id]">
@@ -103,11 +115,11 @@ import { ShoppingItem, ShoppingService } from '../shopping/shopping.service';
             </a>
           }
         </div>
-        <a mat-stroked-button routerLink="/recetas/nueva">+ Nueva</a>
+        <a mat-stroked-button routerLink="/recetas/nueva"><mat-icon>add</mat-icon>Nueva</a>
       </section>
 
       <section class="card">
-        <h2><a routerLink="/maestros">Maestros</a></h2>
+        <h2><a routerLink="/maestros"><mat-icon>tune</mat-icon>Maestros</a></h2>
         <p>{{ counts() }}</p>
       </section>
     </div>
