@@ -173,7 +173,8 @@ declare v_id bigint; v_bought boolean;
 begin
   select id, bought into v_id, v_bought from shopping_items
   where lower(name) = lower(btrim(p_name))
-    and (bought or p_unit_id is null or unit_id is not distinct from p_unit_id)
+    and (bought or (p_quantity is null and p_unit_id is null)
+         or unit_id is not distinct from p_unit_id)
   order by bought limit 1;
 
   if v_id is null then

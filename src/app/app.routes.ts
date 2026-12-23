@@ -1,8 +1,8 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth.guard';
 
-const pending = () =>
-  import('./features/pending/pending.component').then((m) => m.PendingComponent);
+const recipeForm = () =>
+  import('./features/recipes/recipe-form.component').then((m) => m.RecipeFormComponent);
 
 export const routes: Routes = [
   {
@@ -28,8 +28,30 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/weight/weight-page.component').then((m) => m.WeightPageComponent),
       },
-      { path: 'compra', title: 'Hestia · Compra', loadComponent: pending },
-      { path: 'recetas', title: 'Hestia · Recetas', loadComponent: pending },
+      {
+        path: 'compra',
+        title: 'Hestia · Compra',
+        loadComponent: () =>
+          import('./features/shopping/shopping-page.component').then(
+            (m) => m.ShoppingPageComponent,
+          ),
+      },
+      {
+        path: 'recetas',
+        title: 'Hestia · Recetas',
+        loadComponent: () =>
+          import('./features/recipes/recipe-list.component').then((m) => m.RecipeListComponent),
+      },
+      { path: 'recetas/nueva', title: 'Hestia · Nueva receta', loadComponent: recipeForm },
+      {
+        path: 'recetas/:id',
+        title: 'Hestia · Receta',
+        loadComponent: () =>
+          import('./features/recipes/recipe-detail.component').then(
+            (m) => m.RecipeDetailComponent,
+          ),
+      },
+      { path: 'recetas/:id/editar', title: 'Hestia · Editar receta', loadComponent: recipeForm },
       {
         path: 'maestros',
         title: 'Hestia · Maestros',
