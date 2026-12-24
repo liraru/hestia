@@ -61,6 +61,7 @@ ul {
   margin: 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* permite recortar los textos largos */
   gap: 0.4rem;
 }
 li {
@@ -85,6 +86,7 @@ li.selecting.selected {
   border: 1px solid var(--negative);
 }
 .mark {
+  flex: none;
   margin: 0 0.5rem;
   color: var(--text-2);
 }
@@ -116,12 +118,64 @@ small {
 .done small {
   color: var(--text-2);
 }
-.done .main > span {
+.done .title {
   text-decoration: line-through;
+}
+.compact-actions {
+  display: none;
+}
+.wide-actions {
+  display: flex;
 }
 .empty {
   padding: 0 1rem;
   color: var(--text-2);
+}
+
+/* Móvil: una línea por artículo y acciones en menú */
+@media (max-width: 640px) {
+  ul {
+    gap: 0.25rem;
+  }
+  li {
+    min-height: 44px;
+    border-radius: 10px;
+    --mat-icon-button-state-layer-size: 40px;
+  }
+  .main {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 42px;
+    padding: 0 0.5rem;
+    white-space: nowrap;
+  }
+  .title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+  .name,
+  .detail {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .amount {
+    flex: none;
+  }
+  /* Ocupa solo el hueco que deje el nombre */
+  .detail {
+    flex: 1 1 0;
+    text-align: right;
+  }
+  .wide-actions {
+    display: none;
+  }
+  .compact-actions {
+    display: flex;
+  }
 }
 
 /* Barra inferior fija: añadir o acciones de selección */
