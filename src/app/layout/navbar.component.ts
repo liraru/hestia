@@ -36,6 +36,7 @@ import { UserDialogComponent } from './user-dialog.component';
       .links {
         display: flex;
         gap: clamp(0.25rem, 3vw, 2.5rem);
+        margin-right: clamp(0.25rem, 2vw, 1.5rem);
       }
       .links a {
         padding: 0.75rem 0.5rem;
@@ -81,8 +82,6 @@ import { UserDialogComponent } from './user-dialog.component';
               <a [routerLink]="s.path" routerLinkActive="active">{{ s.label }}</a>
             }
           </nav>
-
-          <span class="spacer"></span>
 
           <button
             mat-icon-button
