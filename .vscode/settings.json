@@ -16,7 +16,7 @@
     "commandCenter.foreground": "#e7e7e7",
     "sash.hoverBorder": "#2e6402",
     "statusBar.background": "#173201",
-    "statusBar.debuggingBackground": "#173201",
+    "statusBar.debuggingBackground": "#1c0132",
     "statusBar.debuggingForeground": "#e7e7e7",
     "statusBar.foreground": "#e7e7e7",
     "statusBar.inactiveBackground": "#173201",
@@ -26,7 +26,9 @@
     "titleBar.activeBackground": "#173201",
     "titleBar.activeForeground": "#e7e7e7",
     "titleBar.inactiveBackground": "#17320199",
-    "titleBar.inactiveForeground": "#e7e7e799"
+    "titleBar.inactiveForeground": "#e7e7e799",
+    "editorGroup.border": "#2e6402",
+    "panel.border": "#2e6402"
   },
   "peacock.color": "#173201"
 }
