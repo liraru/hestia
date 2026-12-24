@@ -34,7 +34,12 @@ import { Ingredient, Recipe, RecipeLookups, RecipesService } from './recipes.ser
         display: flex;
         align-items: center;
         justify-content: space-between;
-        min-height: 48px;
+        gap: 0.5rem;
+        min-height: 40px;
+        --mat-icon-button-state-layer-size: 40px;
+      }
+      li + li {
+        border-top: 1px solid var(--mat-sys-outline-variant);
       }
     `,
   ],
@@ -57,7 +62,7 @@ import { Ingredient, Recipe, RecipeLookups, RecipesService } from './recipes.ser
         <ul>
           @for (i of r.ingredients; track $index) {
             <li>
-              <span>{{ i.quantity }} {{ unit(i) }} {{ i.name }}</span>
+              <span>{{ line(i) }}</span>
               <button
                 mat-icon-button
                 type="button"
@@ -105,8 +110,13 @@ export class RecipeDetailComponent {
       .catch(() => this.notify.error('No se pudo cargar la receta'));
   }
 
-  protected unit(i: Ingredient): unknown {
-    return this.lookups()?.units.find((u) => u.id === i.unit_id)?.['name'] ?? '';
+  /** Cantidad, medida y nombre en minúsculas. */
+  protected line(i: Ingredient): string {
+    const unit = this.lookups()?.units.find((u) => u.id === i.unit_id)?.['name'];
+    return [i.quantity, unit, i.name]
+      .filter((part) => part != null)
+      .join(' ')
+      .toLowerCase();
   }
 
   protected meta(r: Recipe): string {

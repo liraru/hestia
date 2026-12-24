@@ -68,11 +68,12 @@ import { Ingredient, RecipeLookups, RecipesService } from './recipes.service';
       }
       .list li {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 4rem 4rem 88px;
+        grid-template-columns: minmax(0, 1fr) 3.5rem 5rem 80px;
         align-items: center;
         gap: 0.5rem;
-        min-height: 48px;
+        min-height: 40px;
         padding-left: 0.25rem;
+        font-size: 0.9rem;
         overflow-wrap: anywhere;
       }
       .list li + li {
@@ -88,6 +89,13 @@ import { Ingredient, RecipeLookups, RecipesService } from './recipes.service';
       }
       .item-actions {
         display: flex;
+        --mat-icon-button-state-layer-size: 40px;
+      }
+      @media (min-width: 641px) {
+        .list li {
+          grid-template-columns: minmax(0, 1fr) 5rem 7rem 80px;
+          font-size: 1rem;
+        }
       }
       .warnings {
         margin: 0 0 1rem;

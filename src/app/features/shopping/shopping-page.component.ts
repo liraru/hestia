@@ -2,7 +2,10 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { Row } from '../../core/catalog.service';
 import { ConfirmService } from '../../core/confirm.service';
 import { NotifyService } from '../../core/notify.service';
@@ -22,7 +25,14 @@ const plain = (value: unknown) =>
 
 @Component({
   selector: 'app-shopping-page',
-  imports: [MatButtonModule, MatCheckboxModule, MatIconModule],
+  imports: [
+    MatButtonModule,
+    MatCheckboxModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+  ],
   host: { '(document:keydown.escape)': 'cancelSelection()' },
   styleUrl: './shopping-page.component.scss',
   template: `
@@ -127,7 +137,7 @@ const plain = (value: unknown) =>
       </section>
     }
 
-    <div class="dock">
+    <div class="dock" [style.bottom.px]="keyboard()">
       @if (selecting()) {
         <div class="row" role="toolbar" aria-label="Selección">
           <strong>{{ selected().size }} seleccionados</strong>
@@ -145,27 +155,34 @@ const plain = (value: unknown) =>
         </div>
       } @else {
         <form class="row" (submit)="add($event, input)">
-          <input
-            #input
-            type="text"
-            placeholder="Añadir artículo"
-            aria-label="Nuevo artículo"
-            maxlength="80"
-            enterkeyhint="send"
-            autocomplete="off"
-          />
-          <select aria-label="Categoría" (change)="chooseCategory($event)">
-            <option value="" [selected]="newCategory() === null">Sin categoría</option>
-            @for (group of groups(); track group.type.id) {
-              <optgroup [label]="$any(group.type['name'])">
-                @for (c of group.categories; track c.id) {
-                  <option [value]="c.id" [selected]="newCategory() === c.id">
-                    {{ c['name'] }}
-                  </option>
-                }
-              </optgroup>
-            }
-          </select>
+          <mat-form-field class="new-name">
+            <input
+              matInput
+              #input
+              type="text"
+              placeholder="Añadir artículo"
+              aria-label="Nuevo artículo"
+              maxlength="80"
+              enterkeyhint="send"
+              autocomplete="off"
+            />
+          </mat-form-field>
+          <mat-form-field class="new-category">
+            <mat-select
+              aria-label="Categoría"
+              [value]="newCategory()"
+              (selectionChange)="newCategory.set($event.value)"
+            >
+              <mat-option [value]="null">Sin categoría</mat-option>
+              @for (group of groups(); track group.type.id) {
+                <mat-optgroup [label]="$any(group.type['name'])">
+                  @for (c of group.categories; track c.id) {
+                    <mat-option [value]="c.id">{{ c['name'] }}</mat-option>
+                  }
+                </mat-optgroup>
+              }
+            </mat-select>
+          </mat-form-field>
           <button mat-icon-button type="submit" aria-label="Añadir" (pointerdown)="$event.preventDefault()">
             <mat-icon>add</mat-icon>
           </button>
@@ -189,6 +206,8 @@ export class ShoppingPageComponent {
   protected readonly selecting = signal(false);
   protected readonly selected = signal<ReadonlySet<number>>(new Set());
   protected readonly highlight = signal<number | null>(null);
+  /** Píxeles que tapa el teclado en pantalla. */
+  protected readonly keyboard = signal(0);
 
   private readonly visible = computed(() => {
     const filter = this.filter();
@@ -220,10 +239,32 @@ export class ShoppingPageComponent {
     void this.loadLookups();
     void this.load();
     const stop = this.shopping.watch(() => void this.load());
+    const unfollow = this.followKeyboard();
     inject(DestroyRef).onDestroy(() => {
       stop();
+      unfollow();
       this.pressEnd();
     });
+  }
+
+  /**
+   * En iOS el teclado no encoge la página y taparía la barra fija: se sube lo que ocupa.
+   * Donde sí la encoge (ver `interactive-widget` en index.html) el resultado es 0.
+   */
+  private followKeyboard(): () => void {
+    const viewport = window.visualViewport;
+    if (!viewport) return () => {};
+    const update = () => {
+      // Con zoom de pellizco no se mueve nada
+      const covered = window.innerHeight - viewport.height - viewport.offsetTop;
+      this.keyboard.set(viewport.scale > 1.01 ? 0 : Math.max(0, Math.round(covered)));
+    };
+    viewport.addEventListener('resize', update);
+    viewport.addEventListener('scroll', update);
+    return () => {
+      viewport.removeEventListener('resize', update);
+      viewport.removeEventListener('scroll', update);
+    };
   }
 
   protected async add(event: Event, input: HTMLInputElement): Promise<void> {
@@ -244,11 +285,6 @@ export class ShoppingPageComponent {
       input.value ||= name;
       this.notify.error('No se pudo añadir');
     }
-  }
-
-  protected chooseCategory(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.newCategory.set(value ? Number(value) : null);
   }
 
   protected setFilter(id: number | null): void {

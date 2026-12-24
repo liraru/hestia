@@ -33,6 +33,37 @@ import { UserDialogComponent } from './user-dialog.component';
       .active {
         color: var(--gold);
       }
+      .links {
+        display: flex;
+        gap: clamp(0.25rem, 3vw, 2.5rem);
+      }
+      .links a {
+        padding: 0.75rem 0.5rem;
+        color: var(--text-2);
+        font-size: 0.85rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        text-decoration: none;
+      }
+      .links a:hover {
+        color: var(--text);
+      }
+      .links a.active {
+        color: var(--gold);
+      }
+      @media (min-width: 641px) {
+        .topbar {
+          border-bottom: 0;
+          background: var(--bg);
+        }
+        mat-toolbar {
+          height: 72px;
+          max-width: 1100px;
+          margin: 0 auto;
+          border-bottom: 1px solid rgba(232, 201, 143, 0.25);
+        }
+      }
     `,
   ],
   template: `
@@ -45,17 +76,23 @@ import { UserDialogComponent } from './user-dialog.component';
 
           <span class="spacer"></span>
 
-          <nav class="only-desktop nav-actions">
+          <nav class="only-desktop links">
             @for (s of sections; track s.path) {
-              <a mat-button [routerLink]="s.path" routerLinkActive="active">
-                <mat-icon>{{ s.icon }}</mat-icon>
-                {{ s.label }}
-              </a>
+              <a [routerLink]="s.path" routerLinkActive="active">{{ s.label }}</a>
             }
-            <button mat-icon-button type="button" [matMenuTriggerFor]="account" aria-label="Cuenta">
-              <mat-icon>account_circle</mat-icon>
-            </button>
           </nav>
+
+          <span class="spacer"></span>
+
+          <button
+            mat-icon-button
+            class="only-desktop"
+            type="button"
+            [matMenuTriggerFor]="account"
+            aria-label="Cuenta"
+          >
+            <mat-icon>account_circle</mat-icon>
+          </button>
 
           <div class="only-mobile">
             <button mat-icon-button type="button" [matMenuTriggerFor]="mobile" aria-label="Menú">

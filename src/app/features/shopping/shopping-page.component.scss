@@ -141,29 +141,12 @@ small {
   min-height: 56px;
   margin: 0 auto;
 }
-input,
-select {
-  min-width: 0;
-  height: 48px;
-  padding: 0 0.75rem;
-  font: inherit;
-  font-size: 1rem;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 14px;
-}
-input {
+.new-name {
   flex: 1;
+  min-width: 0;
 }
-select {
-  width: 8.5rem;
-  padding-right: 2.25rem;
-  appearance: none;
-  /* Flecha propia, separada del borde derecho */
-  background: var(--bg)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f3f0e8' stroke-width='2'/%3E%3C/svg%3E")
-    no-repeat right 0.9rem center / 12px;
+.new-category {
+  width: 10rem;
 }
 .row button[type='submit'] {
   flex: none;
