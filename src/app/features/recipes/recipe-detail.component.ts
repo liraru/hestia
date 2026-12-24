@@ -41,6 +41,32 @@ import { Ingredient, Recipe, RecipeLookups, RecipesService } from './recipes.ser
       li + li {
         border-top: 1px solid var(--mat-sys-outline-variant);
       }
+
+      /* Elaboración y notas: HTML generado desde Markdown, de ahí ::ng-deep */
+      .prose {
+        text-align: justify;
+        hyphens: auto;
+        line-height: 1.5;
+      }
+      .prose ::ng-deep :is(p, ul, ol) {
+        margin: 0 0 1rem;
+      }
+      .prose ::ng-deep :is(ul, ol) {
+        padding-left: 1.5rem;
+      }
+      .prose ::ng-deep li + li {
+        margin-top: 0.75rem;
+      }
+      /* Sublistas y párrafos dentro de un punto */
+      .prose ::ng-deep li > :is(p, ul, ol) {
+        margin: 0.5rem 0 0;
+      }
+      .prose ::ng-deep li > p:first-child {
+        margin-top: 0;
+      }
+      .prose ::ng-deep > :last-child {
+        margin-bottom: 0;
+      }
     `,
   ],
   template: `
@@ -78,12 +104,12 @@ import { Ingredient, Recipe, RecipeLookups, RecipesService } from './recipes.ser
 
       <section class="card">
         <h2>Elaboración</h2>
-        <div [innerHTML]="r.steps | markdown"></div>
+        <div class="prose" [innerHTML]="r.steps | markdown"></div>
       </section>
       @if (r.notes) {
         <section class="card">
           <h2>Notas</h2>
-          <div [innerHTML]="r.notes | markdown"></div>
+          <div class="prose" [innerHTML]="r.notes | markdown"></div>
         </section>
       }
     }
