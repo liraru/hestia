@@ -5,6 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { Row } from '../../core/catalog.service';
 import { ConfirmService } from '../../core/confirm.service';
@@ -14,6 +15,9 @@ import { ShoppingDialogData, ShoppingItemDialogComponent } from './shopping-item
 import { CategoryGroup, ShoppingItem, ShoppingService } from './shopping.service';
 
 const DEFAULT_CATEGORY = 'super';
+
+/** Orden alfabético en español: ignora tildes y mayúsculas y ordena bien los números. */
+const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 
 /** Sin tildes ni mayúsculas, para comparar nombres. */
 const plain = (value: unknown) =>
@@ -31,6 +35,7 @@ const plain = (value: unknown) =>
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatMenuModule,
     MatSelectModule,
   ],
   host: { '(document:keydown.escape)': 'cancelSelection()' },
@@ -106,21 +111,39 @@ const plain = (value: unknown) =>
                   (pointerleave)="pressEnd()"
                   (contextmenu)="onContextMenu($event, item.id)"
                 >
-                  <span>{{ item.name }} <small>{{ amount(item) }}</small></span>
-                  <small>{{ detail(item) }}</small>
+                  <span class="title">
+                    <span class="name">{{ item.name }}</span>
+                    <small class="amount">{{ amount(item) }}</small>
+                  </span>
+                  <small class="detail">{{ detail(item) }}</small>
                 </button>
                 @if (!selecting()) {
-                  <button mat-icon-button type="button" aria-label="Editar" (click)="edit(item)">
-                    <mat-icon>edit</mat-icon>
-                  </button>
-                  <button
-                    mat-icon-button
-                    type="button"
-                    aria-label="Borrar"
-                    (click)="remove([item.id])"
-                  >
-                    <mat-icon>delete</mat-icon>
-                  </button>
+                  <!-- Escritorio: botones a la vista -->
+                  <span class="wide-actions">
+                    <button mat-icon-button type="button" aria-label="Editar" (click)="edit(item)">
+                      <mat-icon>edit</mat-icon>
+                    </button>
+                    <button
+                      mat-icon-button
+                      type="button"
+                      aria-label="Eliminar"
+                      (click)="remove([item.id])"
+                    >
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </span>
+                  <!-- Móvil: menú contextual -->
+                  <span class="compact-actions">
+                    <button
+                      mat-icon-button
+                      type="button"
+                      [attr.aria-label]="'Opciones de ' + item.name"
+                      [matMenuTriggerFor]="itemMenu"
+                      [matMenuTriggerData]="{ item: item }"
+                    >
+                      <mat-icon>more_vert</mat-icon>
+                    </button>
+                  </span>
                 }
               </li>
             } @empty {
@@ -136,6 +159,19 @@ const plain = (value: unknown) =>
         }
       </section>
     }
+
+    <mat-menu #itemMenu="matMenu" xPosition="before">
+      <ng-template matMenuContent let-item="item">
+        <button mat-menu-item type="button" (click)="edit(item)">
+          <mat-icon>edit</mat-icon>
+          <span>Editar</span>
+        </button>
+        <button mat-menu-item type="button" (click)="remove([item.id])">
+          <mat-icon>delete</mat-icon>
+          <span>Eliminar</span>
+        </button>
+      </ng-template>
+    </mat-menu>
 
     <div class="dock" [style.bottom.px]="keyboard()">
       @if (selecting()) {
@@ -213,7 +249,7 @@ export class ShoppingPageComponent {
     const filter = this.filter();
     return this.items()
       .filter((i) => filter === null || i.categoryIds.includes(filter))
-      .sort((a, b) => b.id - a.id);
+      .sort((a, b) => collator.compare(a.name, b.name) || a.id - b.id);
   });
   protected readonly blocks = computed(() => {
     const pending = this.visible().filter((i) => !i.bought);
