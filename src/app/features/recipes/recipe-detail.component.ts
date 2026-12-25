@@ -63,7 +63,6 @@ const MOBILE = '(max-width: 640px)';
 
       /* Elaboración y notas: HTML generado desde Markdown, de ahí ::ng-deep */
       .prose {
-        text-align: justify;
         line-height: 1.5;
       }
       .prose ::ng-deep :is(p, ul, ol) {
